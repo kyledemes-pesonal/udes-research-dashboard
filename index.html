@@ -1,0 +1,1413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UdeS Research Intelligence Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+<style>
+:root {
+  --udes-green: #00A759;
+  --udes-dark-teal: #11594b;
+  --udes-bright: #018849;
+  --text: #231f20;
+  --text-sec: #5a5a5a;
+  --bg: #f4f6f8;
+  --card: #ffffff;
+  --border: #e0e4e8;
+  --gold: #d69e2e;
+  --green-oa: #38a169;
+  --hybrid: #805ad5;
+  --bronze: #c05621;
+  --closed: #a0aec0;
+  --radius: 10px;
+  --shadow: 0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.06);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+  line-height: 1.5;
+  font-size: 14px;
+}
+h1,h2,h3,h4 { font-family: 'Merriweather', Georgia, serif; }
+
+/* Header */
+.header {
+  background: var(--udes-dark-teal);
+  color: #fff;
+  padding: 1rem 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.header-left { display: flex; align-items: center; gap: 1rem; }
+.header-logo {
+  width: 44px; height: 44px;
+  background: var(--udes-green);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Merriweather', serif;
+  font-weight: 700; font-size: 18px; color: #fff;
+}
+.header h1 { font-size: 1.3rem; font-weight: 700; }
+.header .subtitle { font-size: .8rem; opacity: .75; margin-left: .5rem; }
+#lang-toggle {
+  background: rgba(255,255,255,.15);
+  border: 1px solid rgba(255,255,255,.3);
+  color: #fff;
+  padding: .4rem 1rem;
+  border-radius: 6px;
+  font-size: .85rem;
+  cursor: pointer;
+  font-weight: 600;
+  transition: background .2s;
+}
+#lang-toggle:hover { background: rgba(255,255,255,.25); }
+
+/* Filter bar */
+.filter-bar {
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+  padding: .75rem 2rem;
+  display: flex;
+  align-items: flex-end;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.filter-group { display: flex; flex-direction: column; gap: .2rem; }
+.filter-group label { font-size: .75rem; font-weight: 600; color: var(--text-sec); text-transform: uppercase; letter-spacing: .03em; }
+.filter-group select {
+  padding: .35rem .6rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: .85rem;
+  min-width: 140px;
+  background: #fff;
+}
+.filter-actions { display: flex; gap: .5rem; align-items: flex-end; margin-left: auto; }
+.btn {
+  padding: .4rem 1rem;
+  border-radius: 6px;
+  font-size: .85rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  transition: background .2s, transform .1s;
+}
+.btn:active { transform: scale(.97); }
+.btn-primary { background: var(--udes-green); color: #fff; }
+.btn-primary:hover { background: var(--udes-bright); }
+.btn-secondary { background: #e2e8f0; color: var(--text); }
+.btn-secondary:hover { background: #cbd5e0; }
+
+/* Tab bar */
+.tab-bar {
+  display: flex;
+  background: var(--card);
+  border-bottom: 2px solid var(--border);
+  padding: 0 2rem;
+}
+.tab {
+  padding: .75rem 1.5rem;
+  font-weight: 600;
+  font-size: .9rem;
+  color: var(--text-sec);
+  cursor: pointer;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -2px;
+  transition: color .2s, border-color .2s;
+}
+.tab:hover { color: var(--text); }
+.tab.active { color: var(--udes-green); border-bottom-color: var(--udes-green); }
+
+/* Main container */
+.container { max-width: 1480px; margin: 0 auto; padding: 1.5rem 2rem 3rem; }
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+/* Cards */
+.card {
+  background: var(--card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 1.25rem;
+  position: relative;
+}
+.card h3 {
+  font-size: 1rem;
+  margin-bottom: 1rem;
+  color: var(--udes-dark-teal);
+}
+.chart-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
+  margin-bottom: 1.25rem;
+}
+.chart-row-3 {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 1.25rem;
+  margin-bottom: 1.25rem;
+}
+.chart-wrap { position: relative; min-height: 280px; }
+.chart-wrap canvas { max-height: 400px; }
+.mb { margin-bottom: 1.25rem; }
+
+/* Loading */
+.loading-overlay {
+  position: absolute; inset: 0;
+  background: rgba(255,255,255,.85);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 10; border-radius: var(--radius);
+}
+.loading-overlay.hidden { display: none; }
+.spinner {
+  width: 36px; height: 36px;
+  border: 3px solid var(--border);
+  border-top-color: var(--udes-green);
+  border-radius: 50%;
+  animation: spin .7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Table */
+.data-table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+.data-table th {
+  text-align: left; padding: .6rem .5rem;
+  border-bottom: 2px solid var(--border);
+  font-size: .75rem; text-transform: uppercase;
+  color: var(--text-sec); letter-spacing: .03em;
+}
+.data-table td { padding: .55rem .5rem; border-bottom: 1px solid var(--border); }
+.data-table tr { cursor: pointer; transition: background .15s; }
+.data-table tbody tr:hover { background: #f0faf4; }
+.rank-num { color: var(--text-sec); font-size: .8rem; width: 30px; }
+.count-badge {
+  background: #e6f7ee; color: var(--udes-dark-teal);
+  padding: .15rem .5rem; border-radius: 12px;
+  font-weight: 600; font-size: .8rem;
+}
+
+/* Accordion */
+.accordion-panel {
+  background: #f9fafb;
+  border: 1px solid var(--border);
+  border-radius: 0 0 var(--radius) var(--radius);
+  padding: 1rem;
+  margin-bottom: .5rem;
+  animation: slideDown .25s ease-out;
+}
+@keyframes slideDown { from { opacity: 0; max-height: 0; } to { opacity: 1; max-height: 600px; } }
+.accordion-panel .chart-row-3 { margin-bottom: .5rem; }
+
+/* OpenAlex link */
+.oalink {
+  display: inline-flex; align-items: center; gap: .3rem;
+  font-size: .75rem; color: var(--udes-green);
+  text-decoration: none; margin-top: .5rem;
+}
+.oalink:hover { text-decoration: underline; }
+.oalink svg { width: 12px; height: 12px; }
+
+/* Publication list */
+.pub-item {
+  padding: .75rem 0;
+  border-bottom: 1px solid var(--border);
+}
+.pub-item:last-child { border-bottom: none; }
+.pub-title {
+  font-weight: 600; font-size: .9rem;
+  color: var(--udes-dark-teal);
+  text-decoration: none;
+}
+.pub-title:hover { text-decoration: underline; }
+.pub-meta { font-size: .8rem; color: var(--text-sec); margin-top: .2rem; }
+.pub-cite {
+  display: inline-block; background: #edf2f7; padding: .1rem .5rem;
+  border-radius: 8px; font-weight: 600; font-size: .75rem; margin-left: .3rem;
+}
+.oa-badge {
+  display: inline-block; padding: .1rem .45rem; border-radius: 8px;
+  font-size: .7rem; font-weight: 600; color: #fff; margin-left: .3rem;
+}
+.oa-badge.gold { background: var(--gold); }
+.oa-badge.green { background: var(--green-oa); }
+.oa-badge.hybrid { background: var(--hybrid); }
+.oa-badge.bronze { background: var(--bronze); }
+.oa-badge.closed { background: var(--closed); }
+
+/* Summary cards */
+.summary-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+.summary-card {
+  background: var(--card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 1rem;
+  text-align: center;
+  border-top: 3px solid var(--udes-green);
+}
+.summary-card .val { font-size: 1.8rem; font-weight: 700; color: var(--udes-dark-teal); font-family: 'Merriweather', serif; }
+.summary-card .lbl { font-size: .75rem; color: var(--text-sec); text-transform: uppercase; margin-top: .2rem; }
+
+/* QC comparison filter */
+.qc-filter { margin-bottom: 1rem; }
+.qc-filter select { padding: .35rem .6rem; border: 1px solid var(--border); border-radius: 6px; font-size: .85rem; min-width: 200px; }
+
+/* Treemap tooltip */
+.treemap-tooltip {
+  position: absolute; pointer-events: none;
+  background: rgba(0,0,0,.85); color: #fff;
+  padding: .4rem .7rem; border-radius: 6px;
+  font-size: .8rem; white-space: nowrap;
+  z-index: 100; display: none;
+}
+
+/* Footer */
+.footer {
+  text-align: center; padding: 1.5rem;
+  font-size: .8rem; color: var(--text-sec);
+  border-top: 1px solid var(--border);
+}
+
+/* Error */
+.error-msg {
+  text-align: center; padding: 2rem;
+  color: #e53e3e; font-size: .9rem;
+}
+
+/* Map */
+#collab-map { border-radius: var(--radius); z-index: 1; }
+
+/* Responsive */
+@media (max-width: 900px) {
+  .chart-row, .chart-row-3 { grid-template-columns: 1fr; }
+  .header { flex-wrap: wrap; gap: .5rem; }
+  .filter-bar { padding: .75rem 1rem; }
+  .container { padding: 1rem; }
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="header-left">
+    <div class="header-logo">U</div>
+    <div>
+      <h1 data-i18n="title">UdeS Research Intelligence</h1>
+      <span class="subtitle" data-i18n="subtitle">Powered by OpenAlex</span>
+    </div>
+  </div>
+  <button id="lang-toggle" onclick="toggleLanguage()">FR</button>
+</header>
+
+<!-- FILTER BAR -->
+<div class="filter-bar" id="filter-bar">
+  <div class="filter-group">
+    <label data-i18n="filterSubfield">Subfield</label>
+    <select id="filter-subfield"><option value="" data-i18n="all">All</option></select>
+  </div>
+  <div class="filter-group">
+    <label data-i18n="filterType">Work Type</label>
+    <select id="filter-type"><option value="" data-i18n="all">All</option></select>
+  </div>
+  <div class="filter-group">
+    <label data-i18n="filterYearFrom">From</label>
+    <select id="filter-year-from"></select>
+  </div>
+  <div class="filter-group">
+    <label data-i18n="filterYearTo">To</label>
+    <select id="filter-year-to"></select>
+  </div>
+  <div class="filter-group" id="filter-publisher-group" style="display:none">
+    <label data-i18n="filterPublisher">Publisher</label>
+    <select id="filter-publisher"><option value="" data-i18n="all">All</option></select>
+  </div>
+  <div class="filter-actions">
+    <button class="btn btn-primary" onclick="applyFilters()" data-i18n="apply">Apply</button>
+    <button class="btn btn-secondary" onclick="resetFilters()" data-i18n="reset">Reset</button>
+  </div>
+</div>
+
+<!-- TAB BAR -->
+<nav class="tab-bar">
+  <div class="tab active" data-tab="collab" onclick="switchTab('collab')" data-i18n="tabCollab">Collaboration</div>
+  <div class="tab" data-tab="oa" onclick="switchTab('oa')" data-i18n="tabOA">Open Access</div>
+  <div class="tab" data-tab="overview" onclick="switchTab('overview')" data-i18n="tabOverview">Overview</div>
+</nav>
+
+<main class="container">
+
+  <!-- TAB: COLLABORATION -->
+  <div id="tab-collab" class="tab-content active">
+    <div class="chart-row">
+      <div class="card chart-wrap" id="collab-table-card">
+        <h3 data-i18n="topCollaborators">Top Collaborating Institutions</h3>
+        <div class="loading-overlay" id="loading-collab"><div class="spinner"></div></div>
+        <div id="collab-table-wrap" style="max-height:500px;overflow-y:auto"></div>
+      </div>
+      <div class="card">
+        <h3 data-i18n="collabMap">Collaboration Map</h3>
+        <div id="collab-map" style="height:480px"></div>
+      </div>
+    </div>
+    <div id="collab-accordions"></div>
+  </div>
+
+  <!-- TAB: OPEN ACCESS -->
+  <div id="tab-oa" class="tab-content">
+    <div class="chart-row mb">
+      <div class="card chart-wrap">
+        <h3 data-i18n="oaTrends">OA vs Non-OA Over Time</h3>
+        <div class="loading-overlay" id="loading-oa-trends"><div class="spinner"></div></div>
+        <canvas id="chart-oa-trends"></canvas>
+        <a class="oalink" id="link-oa-trends" href="#" target="_blank"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M11 3a1 1 0 100 2h2.586l-6.293 6.293a1 1 0 101.414 1.414L15 6.414V9a1 1 0 102 0V4a1 1 0 00-1-1h-5z"/><path d="M5 5a2 2 0 00-2 2v8a2 2 0 002 2h8a2 2 0 002-2v-3a1 1 0 10-2 0v3H5V7h3a1 1 0 000-2H5z"/></svg> <span data-i18n="viewInOpenAlex">View in OpenAlex</span></a>
+      </div>
+      <div class="card chart-wrap">
+        <h3 data-i18n="oaStatus">OA Status Trends</h3>
+        <div class="loading-overlay" id="loading-oa-status"><div class="spinner"></div></div>
+        <canvas id="chart-oa-status"></canvas>
+        <a class="oalink" id="link-oa-status" href="#" target="_blank"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M11 3a1 1 0 100 2h2.586l-6.293 6.293a1 1 0 101.414 1.414L15 6.414V9a1 1 0 102 0V4a1 1 0 00-1-1h-5z"/><path d="M5 5a2 2 0 00-2 2v8a2 2 0 002 2h8a2 2 0 002-2v-3a1 1 0 10-2 0v3H5V7h3a1 1 0 000-2H5z"/></svg> <span data-i18n="viewInOpenAlex">View in OpenAlex</span></a>
+      </div>
+    </div>
+    <div class="card chart-wrap mb">
+      <h3 data-i18n="oaBySources">OA by Major Sources</h3>
+      <div class="loading-overlay" id="loading-oa-sources"><div class="spinner"></div></div>
+      <div style="height:450px"><canvas id="chart-oa-sources"></canvas></div>
+      <a class="oalink" id="link-oa-sources" href="#" target="_blank"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M11 3a1 1 0 100 2h2.586l-6.293 6.293a1 1 0 101.414 1.414L15 6.414V9a1 1 0 102 0V4a1 1 0 00-1-1h-5z"/><path d="M5 5a2 2 0 00-2 2v8a2 2 0 002 2h8a2 2 0 002-2v-3a1 1 0 10-2 0v3H5V7h3a1 1 0 000-2H5z"/></svg> <span data-i18n="viewInOpenAlex">View in OpenAlex</span></a>
+    </div>
+  </div>
+
+  <!-- TAB: OVERVIEW -->
+  <div id="tab-overview" class="tab-content">
+    <div class="summary-cards" id="overview-summary"></div>
+    <div class="chart-row mb">
+      <div class="card chart-wrap">
+        <h3 data-i18n="volumeOverTime">Publication Volume Over Time</h3>
+        <div class="loading-overlay" id="loading-volume"><div class="spinner"></div></div>
+        <canvas id="chart-volume"></canvas>
+        <a class="oalink" id="link-volume" href="#" target="_blank"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M11 3a1 1 0 100 2h2.586l-6.293 6.293a1 1 0 101.414 1.414L15 6.414V9a1 1 0 102 0V4a1 1 0 00-1-1h-5z"/><path d="M5 5a2 2 0 00-2 2v8a2 2 0 002 2h8a2 2 0 002-2v-3a1 1 0 10-2 0v3H5V7h3a1 1 0 000-2H5z"/></svg> <span data-i18n="viewInOpenAlex">View in OpenAlex</span></a>
+      </div>
+      <div class="card chart-wrap">
+        <h3 data-i18n="langBreakdown">Language Distribution</h3>
+        <div class="loading-overlay" id="loading-lang"><div class="spinner"></div></div>
+        <canvas id="chart-languages"></canvas>
+        <a class="oalink" id="link-lang" href="#" target="_blank"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M11 3a1 1 0 100 2h2.586l-6.293 6.293a1 1 0 101.414 1.414L15 6.414V9a1 1 0 102 0V4a1 1 0 00-1-1h-5z"/><path d="M5 5a2 2 0 00-2 2v8a2 2 0 002 2h8a2 2 0 002-2v-3a1 1 0 10-2 0v3H5V7h3a1 1 0 000-2H5z"/></svg> <span data-i18n="viewInOpenAlex">View in OpenAlex</span></a>
+      </div>
+    </div>
+    <div class="card mb chart-wrap">
+      <h3 data-i18n="subfieldsTreemap">Top Research Subfields</h3>
+      <div class="loading-overlay" id="loading-treemap"><div class="spinner"></div></div>
+      <div id="treemap-subfields" style="height:420px;position:relative"></div>
+      <div class="treemap-tooltip" id="treemap-tooltip"></div>
+    </div>
+    <div class="card mb chart-wrap">
+      <h3 data-i18n="topCited">Most Cited Publications</h3>
+      <div class="loading-overlay" id="loading-cited"><div class="spinner"></div></div>
+      <div id="top-cited-list"></div>
+      <a class="oalink" id="link-cited" href="#" target="_blank"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M11 3a1 1 0 100 2h2.586l-6.293 6.293a1 1 0 101.414 1.414L15 6.414V9a1 1 0 102 0V4a1 1 0 00-1-1h-5z"/><path d="M5 5a2 2 0 00-2 2v8a2 2 0 002 2h8a2 2 0 002-2v-3a1 1 0 10-2 0v3H5V7h3a1 1 0 000-2H5z"/></svg> <span data-i18n="viewInOpenAlex">View in OpenAlex</span></a>
+    </div>
+    <div class="card chart-wrap">
+      <h3 data-i18n="compareQc">Quebec Universities Comparison</h3>
+      <div class="qc-filter">
+        <label data-i18n="filterSubfield" style="font-size:.75rem;font-weight:600;color:var(--text-sec)">Subfield</label>
+        <select id="qc-subfield-filter" onchange="loadQcComparison()">
+          <option value="" data-i18n="all">All</option>
+        </select>
+      </div>
+      <div class="loading-overlay" id="loading-qc"><div class="spinner"></div></div>
+      <canvas id="chart-qc-compare"></canvas>
+    </div>
+  </div>
+
+</main>
+
+<footer class="footer">
+  <span data-i18n="footer">Data sourced from OpenAlex. Updated in real-time.</span>
+</footer>
+
+<script>
+/* =========================================================
+   CONSTANTS
+   ========================================================= */
+const BASE = 'https://api.openalex.org';
+const KEY = 'v1hPneNb0TejwTZyZgXEaI';
+const UDES = 'I135117807';
+const OA_UI = 'https://openalex.org';
+
+const UDES_LINEAGE_IDS = new Set([
+  'https://openalex.org/I135117807',
+]);
+
+const QC_UNIS = [
+  { id: 'I135117807', en: 'Sherbrooke (UdeS)', fr: 'Sherbrooke (UdeS)', color: '#00A759', lw: 3 },
+  { id: 'I5023651', en: 'McGill', fr: 'McGill', color: '#ED1B2F', lw: 1.5 },
+  { id: 'I70931966', en: 'Université de Montréal', fr: 'Université de Montréal', color: '#0057A7', lw: 1.5 },
+  { id: 'I43406934', en: 'Université Laval', fr: 'Université Laval', color: '#E3A82B', lw: 1.5 },
+  { id: 'I159129438', en: 'UQAM', fr: 'UQAM', color: '#003D6B', lw: 1.5 },
+  { id: 'I60158472', en: 'Concordia', fr: 'Concordia', color: '#862633', lw: 1.5 },
+  { id: 'I45683168', en: 'Polytechnique Montréal', fr: 'Polytechnique Montréal', color: '#E6007E', lw: 1.5 },
+  { id: 'I9736820', en: 'ÉTS', fr: 'ÉTS', color: '#FF6600', lw: 1.5 },
+  { id: 'I39481719', en: 'INRS', fr: 'INRS', color: '#1B75BC', lw: 1.5 },
+  { id: 'I108192572', en: 'HEC Montréal', fr: 'HEC Montréal', color: '#003C71', lw: 1.5 },
+];
+
+const WORK_TYPES = [
+  { value: 'article', en: 'Article', fr: 'Article' },
+  { value: 'preprint', en: 'Preprint', fr: 'Prépublication' },
+  { value: 'book-chapter', en: 'Book Chapter', fr: 'Chapitre de livre' },
+  { value: 'review', en: 'Review', fr: 'Revue' },
+  { value: 'book', en: 'Book', fr: 'Livre' },
+  { value: 'dissertation', en: 'Dissertation', fr: 'Thèse' },
+  { value: 'dataset', en: 'Dataset', fr: 'Jeu de données' },
+  { value: 'editorial', en: 'Editorial', fr: 'Éditorial' },
+  { value: 'letter', en: 'Letter', fr: 'Lettre' },
+  { value: 'report', en: 'Report', fr: 'Rapport' },
+];
+
+const OA_STATUSES = [
+  { key: 'gold', color: '#d69e2e', en: 'Gold', fr: 'Or' },
+  { key: 'green', color: '#38a169', en: 'Green', fr: 'Vert' },
+  { key: 'hybrid', color: '#805ad5', en: 'Hybrid', fr: 'Hybride' },
+  { key: 'bronze', color: '#c05621', en: 'Bronze', fr: 'Bronze' },
+  { key: 'closed', color: '#a0aec0', en: 'Closed', fr: 'Fermé' },
+];
+
+/* =========================================================
+   TRANSLATIONS
+   ========================================================= */
+const T = {
+  en: {
+    title: 'UdeS Research Intelligence',
+    subtitle: 'Powered by OpenAlex',
+    tabCollab: 'Collaboration',
+    tabOA: 'Open Access',
+    tabOverview: 'Overview',
+    filterSubfield: 'Subfield',
+    filterType: 'Work Type',
+    filterYearFrom: 'From',
+    filterYearTo: 'To',
+    filterPublisher: 'Publisher',
+    apply: 'Apply',
+    reset: 'Reset',
+    all: 'All',
+    topCollaborators: 'Top Collaborating Institutions',
+    collabMap: 'Collaboration Map',
+    oaTrends: 'OA vs Non-OA Over Time',
+    oaStatus: 'OA Status Trends',
+    oaBySources: 'OA by Major Sources',
+    volumeOverTime: 'Publication Volume Over Time',
+    langBreakdown: 'Language Distribution',
+    subfieldsTreemap: 'Top Research Subfields',
+    compareQc: 'Quebec Universities Comparison',
+    topCited: 'Most Cited Publications',
+    institution: 'Institution',
+    coPubs: 'Co-publications',
+    pubsOverTime: 'Publications Over Time',
+    openAccess: 'Open Access',
+    topTopics: 'Top Topics',
+    viewInOpenAlex: 'View in OpenAlex',
+    loading: 'Loading...',
+    noData: 'No data available',
+    footer: 'Data sourced from OpenAlex. Updated in real-time.',
+    totalPubs: 'Total Publications',
+    oaRate: 'OA Rate',
+    citations: 'Citations',
+    hIndex: 'h-index',
+    pctFrench: '% French',
+    oa: 'Open Access',
+    notOa: 'Not OA',
+    publications: 'Publications',
+    year: 'Year',
+    rank: '#',
+    works: 'works',
+  },
+  fr: {
+    title: 'Intelligence de recherche UdeS',
+    subtitle: 'Propulsé par OpenAlex',
+    tabCollab: 'Collaboration',
+    tabOA: 'Libre accès',
+    tabOverview: 'Vue d\'ensemble',
+    filterSubfield: 'Sous-domaine',
+    filterType: 'Type de document',
+    filterYearFrom: 'De',
+    filterYearTo: 'À',
+    filterPublisher: 'Éditeur',
+    apply: 'Appliquer',
+    reset: 'Réinitialiser',
+    all: 'Tous',
+    topCollaborators: 'Institutions collaboratrices principales',
+    collabMap: 'Carte des collaborations',
+    oaTrends: 'Libre accès vs fermé au fil du temps',
+    oaStatus: 'Statuts de libre accès',
+    oaBySources: 'Libre accès par source',
+    volumeOverTime: 'Volume de publications au fil du temps',
+    langBreakdown: 'Répartition linguistique',
+    subfieldsTreemap: 'Principaux sous-domaines de recherche',
+    compareQc: 'Comparaison des universités québécoises',
+    topCited: 'Publications les plus citées',
+    institution: 'Institution',
+    coPubs: 'Co-publications',
+    pubsOverTime: 'Publications au fil du temps',
+    openAccess: 'Libre accès',
+    topTopics: 'Sujets principaux',
+    viewInOpenAlex: 'Voir dans OpenAlex',
+    loading: 'Chargement...',
+    noData: 'Aucune donnée disponible',
+    footer: 'Données issues d\'OpenAlex. Mises à jour en temps réel.',
+    totalPubs: 'Total des publications',
+    oaRate: 'Taux de libre accès',
+    citations: 'Citations',
+    hIndex: 'Indice h',
+    pctFrench: '% en français',
+    oa: 'Libre accès',
+    notOa: 'Accès fermé',
+    publications: 'Publications',
+    year: 'Année',
+    rank: '#',
+    works: 'travaux',
+  }
+};
+
+/* =========================================================
+   STATE
+   ========================================================= */
+const S = {
+  lang: 'en',
+  tab: 'collab',
+  filters: { subfield: '', type: '', yearFrom: 2000, yearTo: 2025, publisher: '' },
+  cache: new Map(),
+  charts: {},
+  map: null,
+  markers: null,
+  loaded: { collab: false, oa: false, overview: false },
+  filterKey: '', // to detect filter changes
+};
+
+/* =========================================================
+   i18n
+   ========================================================= */
+function t(key) { return T[S.lang][key] || key; }
+
+function applyI18n() {
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const k = el.getAttribute('data-i18n');
+    if (T[S.lang][k]) el.textContent = T[S.lang][k];
+  });
+  document.documentElement.lang = S.lang;
+}
+
+function toggleLanguage() {
+  S.lang = S.lang === 'en' ? 'fr' : 'en';
+  document.getElementById('lang-toggle').textContent = S.lang === 'en' ? 'FR' : 'EN';
+  applyI18n();
+  // Re-render active tab to update chart labels
+  S.loaded = { collab: false, oa: false, overview: false };
+  renderTab();
+}
+
+/* =========================================================
+   API LAYER
+   ========================================================= */
+let activeReqs = 0;
+const MAX_CONCURRENT = 8;
+
+async function throttle() {
+  while (activeReqs >= MAX_CONCURRENT) await new Promise(r => setTimeout(r, 40));
+}
+
+async function apiFetch(url) {
+  if (S.cache.has(url)) return S.cache.get(url);
+  await throttle();
+  activeReqs++;
+  try {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(`API error ${r.status}`);
+    const d = await r.json();
+    S.cache.set(url, d);
+    return d;
+  } finally { activeReqs--; }
+}
+
+function buildFilter(extras = {}) {
+  const p = [`authorships.institutions.lineage:${UDES}`];
+  const f = S.filters;
+  if (f.yearFrom || f.yearTo) {
+    const from = f.yearFrom || 2000;
+    const to = f.yearTo || new Date().getFullYear();
+    p.push(`publication_year:${from}-${to}`);
+  }
+  if (f.subfield) p.push(`topics.subfield.id:${f.subfield}`);
+  if (f.type) p.push(`type:${f.type}`);
+  Object.entries(extras).forEach(([k, v]) => { if (v) p.push(`${k}:${v}`); });
+  return p.join(',');
+}
+
+function filterKey() {
+  const f = S.filters;
+  return `${f.subfield}|${f.type}|${f.yearFrom}|${f.yearTo}|${f.publisher}`;
+}
+
+async function fetchGroupBy(filter, groupBy, perPage = 200) {
+  const url = `${BASE}/works?filter=${encodeURIComponent(filter)}&group_by=${encodeURIComponent(groupBy)}&per_page=${perPage}&api_key=${KEY}`;
+  const d = await apiFetch(url);
+  return d.group_by || [];
+}
+
+async function fetchWorks(filter, sort = 'cited_by_count:desc', perPage = 25) {
+  const url = `${BASE}/works?filter=${encodeURIComponent(filter)}&sort=${sort}&per_page=${perPage}&api_key=${KEY}`;
+  const d = await apiFetch(url);
+  return d.results || [];
+}
+
+async function fetchInstitution(id) {
+  const short = id.replace('https://openalex.org/', '');
+  const url = `${BASE}/institutions/${short}?api_key=${KEY}`;
+  return apiFetch(url);
+}
+
+function oaUrl(filter) {
+  return `${OA_UI}/works?filter=${encodeURIComponent(filter)}`;
+}
+
+/* =========================================================
+   UI HELPERS
+   ========================================================= */
+function show(id) { const e = document.getElementById(id); if (e) e.classList.remove('hidden'); }
+function hide(id) { const e = document.getElementById(id); if (e) e.classList.add('hidden'); }
+
+function destroyChart(id) {
+  if (S.charts[id]) { S.charts[id].destroy(); delete S.charts[id]; }
+}
+
+function extLinkSvg() {
+  return '<svg viewBox="0 0 20 20" fill="currentColor" style="width:12px;height:12px"><path d="M11 3a1 1 0 100 2h2.586l-6.293 6.293a1 1 0 101.414 1.414L15 6.414V9a1 1 0 102 0V4a1 1 0 00-1-1h-5z"/><path d="M5 5a2 2 0 00-2 2v8a2 2 0 002 2h8a2 2 0 002-2v-3a1 1 0 10-2 0v3H5V7h3a1 1 0 000-2H5z"/></svg>';
+}
+
+/* =========================================================
+   TAB SWITCHING
+   ========================================================= */
+function switchTab(tab) {
+  S.tab = tab;
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+  document.querySelectorAll('.tab-content').forEach(tc => tc.classList.toggle('active', tc.id === `tab-${tab}`));
+  document.getElementById('filter-publisher-group').style.display = tab === 'oa' ? '' : 'none';
+  renderTab();
+}
+
+function renderTab() {
+  const fk = filterKey();
+  if (fk !== S.filterKey) {
+    S.loaded = { collab: false, oa: false, overview: false };
+    S.filterKey = fk;
+  }
+  if (S.tab === 'collab' && !S.loaded.collab) loadCollab();
+  if (S.tab === 'oa' && !S.loaded.oa) loadOA();
+  if (S.tab === 'overview' && !S.loaded.overview) loadOverview();
+}
+
+/* =========================================================
+   FILTERS
+   ========================================================= */
+function applyFilters() {
+  S.filters.subfield = document.getElementById('filter-subfield').value;
+  S.filters.type = document.getElementById('filter-type').value;
+  S.filters.yearFrom = parseInt(document.getElementById('filter-year-from').value) || 2000;
+  S.filters.yearTo = parseInt(document.getElementById('filter-year-to').value) || 2025;
+  S.filters.publisher = document.getElementById('filter-publisher').value;
+  S.cache.clear();
+  S.loaded = { collab: false, oa: false, overview: false };
+  renderTab();
+}
+
+function resetFilters() {
+  S.filters = { subfield: '', type: '', yearFrom: 2000, yearTo: 2025, publisher: '' };
+  document.getElementById('filter-subfield').value = '';
+  document.getElementById('filter-type').value = '';
+  document.getElementById('filter-year-from').value = '2000';
+  document.getElementById('filter-year-to').value = '2025';
+  document.getElementById('filter-publisher').value = '';
+  S.cache.clear();
+  S.loaded = { collab: false, oa: false, overview: false };
+  renderTab();
+}
+
+/* =========================================================
+   COLLABORATION TAB
+   ========================================================= */
+async function loadCollab() {
+  show('loading-collab');
+  try {
+    const filter = buildFilter();
+    const data = await fetchGroupBy(filter, 'authorships.institutions.lineage');
+    // Exclude UdeS and subsidiaries
+    const collabs = data.filter(d => !UDES_LINEAGE_IDS.has(d.key)).sort((a, b) => b.count - a.count);
+    renderCollabTable(collabs.slice(0, 100));
+    await updateMap(collabs.slice(0, 40));
+    S.loaded.collab = true;
+  } catch (e) {
+    document.getElementById('collab-table-wrap').innerHTML = `<div class="error-msg">${e.message}</div>`;
+  }
+  hide('loading-collab');
+}
+
+function renderCollabTable(data) {
+  const wrap = document.getElementById('collab-table-wrap');
+  let html = `<table class="data-table"><thead><tr>
+    <th>${t('rank')}</th><th>${t('institution')}</th><th>${t('coPubs')}</th></tr></thead><tbody>`;
+  data.forEach((d, i) => {
+    const shortId = d.key.replace('https://openalex.org/', '');
+    html += `<tr data-inst="${shortId}" onclick="toggleAccordion('${shortId}','${d.key_display_name.replace(/'/g, "\\'")}', ${d.count})">
+      <td class="rank-num">${i + 1}</td>
+      <td>${d.key_display_name}</td>
+      <td><span class="count-badge">${d.count.toLocaleString()}</span></td>
+    </tr>`;
+  });
+  html += '</tbody></table>';
+  wrap.innerHTML = html;
+}
+
+/* MAP */
+function initMap() {
+  S.map = L.map('collab-map', { scrollWheelZoom: true }).setView([30, 0], 2);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> &copy; <a href="https://carto.com/">CARTO</a>',
+    maxZoom: 18
+  }).addTo(S.map);
+  S.markers = L.layerGroup().addTo(S.map);
+}
+
+async function updateMap(institutions) {
+  S.markers.clearLayers();
+  const maxCount = Math.max(...institutions.map(i => i.count), 1);
+
+  // Fetch geo for top institutions in parallel
+  const geoPromises = institutions.slice(0, 40).map(async inst => {
+    try {
+      const details = await fetchInstitution(inst.key);
+      return { ...inst, lat: details.geo?.latitude, lng: details.geo?.longitude };
+    } catch { return { ...inst, lat: null, lng: null }; }
+  });
+
+  const geos = await Promise.all(geoPromises);
+
+  // Add UdeS marker
+  L.circleMarker([45.3784, -71.9294], {
+    radius: 10, fillColor: '#11594b', fillOpacity: 1, color: '#fff', weight: 2
+  }).addTo(S.markers).bindPopup('<b>Université de Sherbrooke</b>');
+
+  geos.filter(g => g.lat && g.lng).forEach(inst => {
+    const r = Math.max(5, Math.sqrt(inst.count / maxCount) * 35);
+    const shortId = inst.key.replace('https://openalex.org/', '');
+    const marker = L.circleMarker([inst.lat, inst.lng], {
+      radius: r,
+      fillColor: '#00A759',
+      fillOpacity: 0.55,
+      color: '#11594b',
+      weight: 1,
+    }).addTo(S.markers);
+
+    const filter = buildFilter({ 'authorships.institutions.lineage': shortId });
+    marker.bindPopup(`
+      <b>${inst.key_display_name}</b><br>
+      ${inst.count.toLocaleString()} ${t('coPubs').toLowerCase()}<br>
+      <a href="${oaUrl(filter)}" target="_blank" style="color:var(--udes-green)">${t('viewInOpenAlex')}</a>
+    `);
+  });
+
+  // Fit bounds
+  const pts = geos.filter(g => g.lat).map(g => [g.lat, g.lng]);
+  pts.push([45.38, -71.93]);
+  if (pts.length > 1) S.map.fitBounds(pts, { padding: [30, 30], maxZoom: 6 });
+}
+
+/* ACCORDION */
+async function toggleAccordion(instId, instName, count) {
+  const existing = document.getElementById(`acc-${instId}`);
+  if (existing) { existing.remove(); return; }
+
+  // Remove any other open accordion
+  document.querySelectorAll('.accordion-panel').forEach(p => p.remove());
+
+  const row = document.querySelector(`tr[data-inst="${instId}"]`);
+  if (!row) return;
+
+  const panel = document.createElement('tr');
+  panel.id = `acc-${instId}`;
+  panel.innerHTML = `<td colspan="3"><div class="accordion-panel">
+    <div class="chart-row-3">
+      <div class="card chart-wrap"><h4 style="font-size:.85rem;margin-bottom:.5rem" data-i18n="pubsOverTime">${t('pubsOverTime')}</h4><canvas id="acc-bar-${instId}"></canvas></div>
+      <div class="card chart-wrap"><h4 style="font-size:.85rem;margin-bottom:.5rem" data-i18n="openAccess">${t('openAccess')}</h4><canvas id="acc-donut-${instId}"></canvas></div>
+      <div class="card"><h4 style="font-size:.85rem;margin-bottom:.5rem" data-i18n="topTopics">${t('topTopics')}</h4><div id="acc-topics-${instId}" style="font-size:.8rem"></div></div>
+    </div>
+    <a class="oalink" href="${oaUrl(buildFilter({ 'authorships.institutions.lineage': instId }))}" target="_blank">${extLinkSvg()} ${t('viewInOpenAlex')}</a>
+  </div></td>`;
+  row.after(panel);
+
+  const collabFilter = buildFilter({ 'authorships.institutions.lineage': instId });
+
+  const [yearData, oaData, topicData] = await Promise.all([
+    fetchGroupBy(collabFilter, 'publication_year'),
+    fetchGroupBy(collabFilter, 'open_access.is_oa'),
+    fetchGroupBy(collabFilter, 'topics.id', 10),
+  ]);
+
+  // Bar chart - pubs over time
+  const years = yearData.sort((a, b) => a.key - b.key);
+  destroyChart(`acc-bar-${instId}`);
+  S.charts[`acc-bar-${instId}`] = new Chart(document.getElementById(`acc-bar-${instId}`), {
+    type: 'bar',
+    data: {
+      labels: years.map(y => y.key),
+      datasets: [{ label: t('publications'), data: years.map(y => y.count), backgroundColor: '#00A759', borderRadius: 3 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true } },
+      onClick: (e, el) => {
+        if (el.length) {
+          const yr = years[el[0].index].key;
+          window.open(oaUrl(collabFilter + `,publication_year:${yr}`), '_blank');
+        }
+      }
+    }
+  });
+
+  // Donut chart - OA
+  const oaTrue = oaData.find(d => d.key === 'true')?.count || 0;
+  const oaFalse = oaData.find(d => d.key === 'false')?.count || 0;
+  destroyChart(`acc-donut-${instId}`);
+  S.charts[`acc-donut-${instId}`] = new Chart(document.getElementById(`acc-donut-${instId}`), {
+    type: 'doughnut',
+    data: {
+      labels: [t('oa'), t('notOa')],
+      datasets: [{ data: [oaTrue, oaFalse], backgroundColor: ['#38a169', '#a0aec0'] }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom', labels: { font: { size: 11 } } } },
+      onClick: () => window.open(oaUrl(collabFilter), '_blank')
+    }
+  });
+
+  // Topics list
+  const topicsEl = document.getElementById(`acc-topics-${instId}`);
+  if (topicData.length === 0) {
+    topicsEl.innerHTML = `<em>${t('noData')}</em>`;
+  } else {
+    topicsEl.innerHTML = topicData.map(tp => {
+      const topicFilter = collabFilter + `,topics.id:${tp.key.replace('https://openalex.org/', '')}`;
+      return `<div style="margin-bottom:.35rem">
+        <a href="${oaUrl(topicFilter)}" target="_blank" style="color:var(--udes-dark-teal);text-decoration:none">${tp.key_display_name}</a>
+        <span style="color:var(--text-sec);margin-left:.3rem">(${tp.count})</span>
+      </div>`;
+    }).join('');
+  }
+}
+
+/* =========================================================
+   OPEN ACCESS TAB
+   ========================================================= */
+async function loadOA() {
+  show('loading-oa-trends');
+  show('loading-oa-status');
+  show('loading-oa-sources');
+
+  const baseFilter = buildFilter();
+  const pubFilter = S.filters.publisher
+    ? buildFilter({ 'primary_location.source.publisher_lineage': S.filters.publisher })
+    : baseFilter;
+
+  try {
+    const [oaTrue, oaFalse, ...statusData] = await Promise.all([
+      fetchGroupBy(pubFilter + ',open_access.is_oa:true', 'publication_year'),
+      fetchGroupBy(pubFilter + ',open_access.is_oa:false', 'publication_year'),
+      ...OA_STATUSES.map(s => fetchGroupBy(pubFilter + `,open_access.oa_status:${s.key}`, 'publication_year')),
+    ]);
+
+    // OA Trends chart
+    renderOaTrends(oaTrue, oaFalse, pubFilter);
+    hide('loading-oa-trends');
+
+    // OA Status chart
+    renderOaStatus(statusData, pubFilter);
+    hide('loading-oa-status');
+
+    // OA by sources
+    const sources = await fetchGroupBy(pubFilter, 'primary_location.source.id', 20);
+    renderOaSources(sources, pubFilter);
+    hide('loading-oa-sources');
+
+    // Update link
+    document.getElementById('link-oa-trends').href = oaUrl(pubFilter);
+    document.getElementById('link-oa-status').href = oaUrl(pubFilter);
+    document.getElementById('link-oa-sources').href = oaUrl(pubFilter);
+
+    S.loaded.oa = true;
+  } catch (e) {
+    hide('loading-oa-trends'); hide('loading-oa-status'); hide('loading-oa-sources');
+    console.error('OA load error:', e);
+  }
+}
+
+function renderOaTrends(oaTrue, oaFalse, filter) {
+  const allYears = new Set([...oaTrue.map(d => d.key), ...oaFalse.map(d => d.key)]);
+  const years = [...allYears].sort();
+  const trueMap = Object.fromEntries(oaTrue.map(d => [d.key, d.count]));
+  const falseMap = Object.fromEntries(oaFalse.map(d => [d.key, d.count]));
+
+  destroyChart('chart-oa-trends');
+  S.charts['chart-oa-trends'] = new Chart(document.getElementById('chart-oa-trends'), {
+    type: 'bar',
+    data: {
+      labels: years,
+      datasets: [
+        { label: t('oa'), data: years.map(y => trueMap[y] || 0), backgroundColor: '#38a169', borderRadius: 2 },
+        { label: t('notOa'), data: years.map(y => falseMap[y] || 0), backgroundColor: '#a0aec0', borderRadius: 2 },
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom' } },
+      scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } },
+      onClick: (e, el) => {
+        if (el.length) {
+          const yr = years[el[0].index];
+          window.open(oaUrl(filter + `,publication_year:${yr}`), '_blank');
+        }
+      }
+    }
+  });
+}
+
+function renderOaStatus(statusData, filter) {
+  const allYears = new Set();
+  statusData.forEach(sd => sd.forEach(d => allYears.add(d.key)));
+  const years = [...allYears].sort();
+
+  const datasets = OA_STATUSES.map((s, i) => {
+    const map = Object.fromEntries(statusData[i].map(d => [d.key, d.count]));
+    return {
+      label: s[S.lang],
+      data: years.map(y => map[y] || 0),
+      backgroundColor: s.color,
+      borderRadius: 1,
+    };
+  });
+
+  destroyChart('chart-oa-status');
+  S.charts['chart-oa-status'] = new Chart(document.getElementById('chart-oa-status'), {
+    type: 'bar',
+    data: { labels: years, datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom' } },
+      scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } },
+      onClick: (e, el) => {
+        if (el.length) {
+          const yr = years[el[0].index];
+          window.open(oaUrl(filter + `,publication_year:${yr}`), '_blank');
+        }
+      }
+    }
+  });
+}
+
+function renderOaSources(sources, filter) {
+  const top15 = sources.sort((a, b) => b.count - a.count).slice(0, 15);
+
+  destroyChart('chart-oa-sources');
+  S.charts['chart-oa-sources'] = new Chart(document.getElementById('chart-oa-sources'), {
+    type: 'bar',
+    data: {
+      labels: top15.map(s => {
+        const name = s.key_display_name || 'Unknown';
+        return name.length > 40 ? name.slice(0, 38) + '...' : name;
+      }),
+      datasets: [{ label: t('publications'), data: top15.map(s => s.count), backgroundColor: '#00A759', borderRadius: 3 }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { x: { beginAtZero: true } },
+      onClick: (e, el) => {
+        if (el.length) {
+          const sourceId = top15[el[0].index].key.replace('https://openalex.org/', '');
+          window.open(oaUrl(filter + `,primary_location.source.id:${sourceId}`), '_blank');
+        }
+      }
+    }
+  });
+}
+
+/* =========================================================
+   OVERVIEW TAB
+   ========================================================= */
+async function loadOverview() {
+  show('loading-volume');
+  show('loading-lang');
+  show('loading-treemap');
+  show('loading-cited');
+  show('loading-qc');
+
+  const filter = buildFilter();
+
+  try {
+    const [volData, langData, subfieldData, citedWorks] = await Promise.all([
+      fetchGroupBy(filter, 'publication_year'),
+      fetchGroupBy(filter, 'language'),
+      fetchGroupBy(filter, 'topics.subfield.id', 200),
+      fetchWorks(filter, 'cited_by_count:desc', 25),
+    ]);
+
+    // Summary cards
+    renderSummary(volData, langData);
+
+    // Volume chart
+    renderVolume(volData, filter);
+    hide('loading-volume');
+
+    // Language chart
+    renderLanguages(langData, filter);
+    hide('loading-lang');
+
+    // Treemap
+    renderTreemap(subfieldData);
+    hide('loading-treemap');
+
+    // Top cited
+    renderCited(citedWorks, filter);
+    hide('loading-cited');
+
+    // Update links
+    document.getElementById('link-volume').href = oaUrl(filter);
+    document.getElementById('link-lang').href = oaUrl(filter);
+    document.getElementById('link-cited').href = oaUrl(filter);
+
+    // QC comparison
+    await loadQcComparison();
+    hide('loading-qc');
+
+    // Populate QC subfield filter
+    populateQcSubfieldFilter(subfieldData);
+
+    S.loaded.overview = true;
+  } catch (e) {
+    console.error('Overview error:', e);
+    hide('loading-volume'); hide('loading-lang'); hide('loading-treemap'); hide('loading-cited'); hide('loading-qc');
+  }
+}
+
+function renderSummary(volData, langData) {
+  const total = volData.reduce((s, d) => s + d.count, 0);
+  const frCount = langData.find(d => d.key.includes('/fr'))?.count || 0;
+  const pctFr = total > 0 ? ((frCount / total) * 100).toFixed(1) : 0;
+
+  document.getElementById('overview-summary').innerHTML = `
+    <div class="summary-card"><div class="val">${total.toLocaleString()}</div><div class="lbl">${t('totalPubs')}</div></div>
+    <div class="summary-card"><div class="val">${pctFr}%</div><div class="lbl">${t('pctFrench')}</div></div>
+  `;
+}
+
+function renderVolume(data, filter) {
+  const sorted = data.sort((a, b) => a.key - b.key);
+  destroyChart('chart-volume');
+  S.charts['chart-volume'] = new Chart(document.getElementById('chart-volume'), {
+    type: 'line',
+    data: {
+      labels: sorted.map(d => d.key),
+      datasets: [{
+        label: t('publications'),
+        data: sorted.map(d => d.count),
+        borderColor: '#00A759',
+        backgroundColor: 'rgba(0,167,89,.1)',
+        fill: true, tension: .3, pointRadius: 3,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true } },
+      onClick: (e, el) => {
+        if (el.length) {
+          const yr = sorted[el[0].index].key;
+          window.open(oaUrl(filter + `,publication_year:${yr}`), '_blank');
+        }
+      }
+    }
+  });
+}
+
+function renderLanguages(data, filter) {
+  const top = data.sort((a, b) => b.count - a.count).slice(0, 8);
+  const colors = ['#00A759', '#11594b', '#018849', '#d69e2e', '#805ad5', '#c05621', '#1B75BC', '#a0aec0'];
+  const langNames = { en: S.lang === 'fr' ? 'Anglais' : 'English', fr: S.lang === 'fr' ? 'Français' : 'French',
+    de: S.lang === 'fr' ? 'Allemand' : 'German', es: S.lang === 'fr' ? 'Espagnol' : 'Spanish',
+    pt: S.lang === 'fr' ? 'Portugais' : 'Portuguese', zh: S.lang === 'fr' ? 'Chinois' : 'Chinese',
+    ja: S.lang === 'fr' ? 'Japonais' : 'Japanese', it: S.lang === 'fr' ? 'Italien' : 'Italian' };
+
+  destroyChart('chart-languages');
+  S.charts['chart-languages'] = new Chart(document.getElementById('chart-languages'), {
+    type: 'doughnut',
+    data: {
+      labels: top.map(d => {
+        const code = d.key.split('/').pop();
+        return langNames[code] || d.key_display_name || code;
+      }),
+      datasets: [{ data: top.map(d => d.count), backgroundColor: colors }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom', labels: { font: { size: 11 } } } },
+      onClick: (e, el) => {
+        if (el.length) {
+          const lang = top[el[0].index].key;
+          window.open(oaUrl(filter + `,language:${lang}`), '_blank');
+        }
+      }
+    }
+  });
+}
+
+function renderTreemap(data) {
+  const container = document.getElementById('treemap-subfields');
+  container.innerHTML = '';
+  const tooltip = document.getElementById('treemap-tooltip');
+  const w = container.clientWidth || 800;
+  const h = container.clientHeight || 400;
+  const top50 = data.sort((a, b) => b.count - a.count).slice(0, 50);
+  if (!top50.length) { container.innerHTML = `<div class="error-msg">${t('noData')}</div>`; return; }
+
+  const svg = d3.select(container).append('svg').attr('width', w).attr('height', h);
+
+  const root = d3.hierarchy({ children: top50.map(d => ({ name: d.key_display_name, value: d.count, id: d.key })) })
+    .sum(d => d.value);
+
+  d3.treemap().size([w, h]).padding(2).round(true)(root);
+
+  const colorScale = d3.scaleLinear()
+    .domain([0, d3.max(top50, d => d.count)])
+    .range(['#b8e6cc', '#006633']);
+
+  const cells = svg.selectAll('g').data(root.leaves()).enter().append('g')
+    .attr('transform', d => `translate(${d.x0},${d.y0})`);
+
+  cells.append('rect')
+    .attr('width', d => d.x1 - d.x0)
+    .attr('height', d => d.y1 - d.y0)
+    .attr('fill', d => colorScale(d.data.value))
+    .attr('rx', 3)
+    .style('cursor', 'pointer')
+    .on('mouseover', function(event, d) {
+      tooltip.style.display = 'block';
+      tooltip.textContent = `${d.data.name}: ${d.data.value.toLocaleString()} ${t('works')}`;
+      d3.select(this).attr('opacity', .8);
+    })
+    .on('mousemove', function(event) {
+      const rect = container.getBoundingClientRect();
+      tooltip.style.left = (event.clientX - rect.left + 10) + 'px';
+      tooltip.style.top = (event.clientY - rect.top - 30) + 'px';
+    })
+    .on('mouseout', function() {
+      tooltip.style.display = 'none';
+      d3.select(this).attr('opacity', 1);
+    })
+    .on('click', (event, d) => {
+      const sfId = d.data.id.replace('https://openalex.org/', '');
+      window.open(oaUrl(`authorships.institutions.lineage:${UDES},topics.subfield.id:${sfId}`), '_blank');
+    });
+
+  cells.append('text')
+    .attr('x', 4).attr('y', 14)
+    .text(d => {
+      const boxW = d.x1 - d.x0;
+      if (boxW < 50) return '';
+      const name = d.data.name;
+      const maxChars = Math.floor(boxW / 7);
+      return name.length > maxChars ? name.slice(0, maxChars - 2) + '..' : name;
+    })
+    .attr('font-size', '11px')
+    .attr('fill', '#fff')
+    .style('pointer-events', 'none');
+
+  cells.append('text')
+    .attr('x', 4).attr('y', 28)
+    .text(d => {
+      const boxW = d.x1 - d.x0;
+      const boxH = d.y1 - d.y0;
+      if (boxW < 50 || boxH < 35) return '';
+      return d.data.value.toLocaleString();
+    })
+    .attr('font-size', '10px')
+    .attr('fill', 'rgba(255,255,255,.75)')
+    .style('pointer-events', 'none');
+}
+
+function renderCited(works, filter) {
+  const el = document.getElementById('top-cited-list');
+  if (!works.length) { el.innerHTML = `<div class="error-msg">${t('noData')}</div>`; return; }
+
+  el.innerHTML = works.map((w, i) => {
+    const title = w.title || 'Untitled';
+    const doi = w.doi || w.id;
+    const oaLink = `${OA_UI}/works/${w.id.replace('https://openalex.org/', '')}`;
+    const year = w.publication_year || '';
+    const cited = w.cited_by_count || 0;
+    const authors = (w.authorships || []).slice(0, 3).map(a => a.author?.display_name || '').join(', ');
+    const moreAuthors = (w.authorships || []).length > 3 ? ' et al.' : '';
+    const oaStatus = w.open_access?.oa_status || 'closed';
+    return `<div class="pub-item">
+      <a href="${oaLink}" target="_blank" class="pub-title">${i + 1}. ${title}</a>
+      <div class="pub-meta">
+        ${authors}${moreAuthors} (${year})
+        <span class="pub-cite">${cited.toLocaleString()} ${t('citations').toLowerCase()}</span>
+        <span class="oa-badge ${oaStatus}">${oaStatus}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* QC COMPARISON */
+function populateQcSubfieldFilter(data) {
+  const sel = document.getElementById('qc-subfield-filter');
+  // Keep first "All" option, remove rest
+  while (sel.options.length > 1) sel.remove(1);
+  data.sort((a, b) => b.count - a.count).slice(0, 40).forEach(d => {
+    const opt = document.createElement('option');
+    opt.value = d.key.replace('https://openalex.org/', '');
+    opt.textContent = `${d.key_display_name} (${d.count.toLocaleString()})`;
+    sel.appendChild(opt);
+  });
+}
+
+async function loadQcComparison() {
+  show('loading-qc');
+  const subfieldId = document.getElementById('qc-subfield-filter')?.value || '';
+  const f = S.filters;
+  const yearPart = (f.yearFrom || f.yearTo) ? `publication_year:${f.yearFrom || 2000}-${f.yearTo || 2025}` : '';
+
+  const promises = QC_UNIS.map(u => {
+    let filter = `authorships.institutions.lineage:${u.id}`;
+    if (yearPart) filter += `,${yearPart}`;
+    if (subfieldId) filter += `,topics.subfield.id:${subfieldId}`;
+    return fetchGroupBy(filter, 'publication_year');
+  });
+
+  const results = await Promise.all(promises);
+  const allYears = new Set();
+  results.forEach(r => r.forEach(d => allYears.add(d.key)));
+  const years = [...allYears].sort();
+
+  const datasets = QC_UNIS.map((u, i) => {
+    const map = Object.fromEntries(results[i].map(d => [d.key, d.count]));
+    return {
+      label: u[S.lang],
+      data: years.map(y => map[y] || 0),
+      borderColor: u.color,
+      backgroundColor: u.color + '18',
+      borderWidth: u.lw,
+      tension: .3,
+      pointRadius: 2,
+    };
+  });
+
+  destroyChart('chart-qc-compare');
+  S.charts['chart-qc-compare'] = new Chart(document.getElementById('chart-qc-compare'), {
+    type: 'line',
+    data: { labels: years, datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom', labels: { font: { size: 11 }, usePointStyle: true } } },
+      scales: { y: { beginAtZero: true } },
+      interaction: { mode: 'index', intersect: false },
+      onClick: (e, el) => {
+        if (el.length) {
+          const yr = years[el[0].index];
+          const dsIdx = el[0].datasetIndex;
+          const uid = QC_UNIS[dsIdx].id;
+          let filter = `authorships.institutions.lineage:${uid},publication_year:${yr}`;
+          if (subfieldId) filter += `,topics.subfield.id:${subfieldId}`;
+          window.open(oaUrl(filter), '_blank');
+        }
+      }
+    }
+  });
+  hide('loading-qc');
+}
+
+/* =========================================================
+   INITIALIZATION
+   ========================================================= */
+async function init() {
+  // Year dropdowns
+  const fromSel = document.getElementById('filter-year-from');
+  const toSel = document.getElementById('filter-year-to');
+  const curYear = new Date().getFullYear();
+  for (let y = curYear; y >= 1960; y--) {
+    fromSel.add(new Option(y, y));
+    toSel.add(new Option(y, y));
+  }
+  fromSel.value = '2000';
+  toSel.value = String(curYear);
+  S.filters.yearTo = curYear;
+
+  // Work type dropdown
+  const typeSel = document.getElementById('filter-type');
+  WORK_TYPES.forEach(wt => {
+    const opt = document.createElement('option');
+    opt.value = wt.value;
+    opt.textContent = wt[S.lang];
+    typeSel.appendChild(opt);
+  });
+
+  // Initialize map
+  initMap();
+
+  // Populate subfield dropdown from API
+  try {
+    const sfData = await fetchGroupBy(`authorships.institutions.lineage:${UDES}`, 'topics.subfield.id', 200);
+    const sfSel = document.getElementById('filter-subfield');
+    sfData.sort((a, b) => b.count - a.count).slice(0, 60).forEach(d => {
+      const opt = document.createElement('option');
+      opt.value = d.key.replace('https://openalex.org/', '');
+      opt.textContent = `${d.key_display_name} (${d.count.toLocaleString()})`;
+      sfSel.appendChild(opt);
+    });
+  } catch (e) { console.error('Subfield load:', e); }
+
+  // Populate publisher dropdown
+  try {
+    const pubData = await fetchGroupBy(`authorships.institutions.lineage:${UDES}`, 'primary_location.source.publisher_lineage', 200);
+    const pubSel = document.getElementById('filter-publisher');
+    pubData.sort((a, b) => b.count - a.count).slice(0, 40).forEach(d => {
+      const opt = document.createElement('option');
+      opt.value = d.key.replace('https://openalex.org/', '');
+      opt.textContent = `${d.key_display_name} (${d.count.toLocaleString()})`;
+      pubSel.appendChild(opt);
+    });
+  } catch (e) { console.error('Publisher load:', e); }
+
+  // Load default tab
+  S.filterKey = filterKey();
+  renderTab();
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
