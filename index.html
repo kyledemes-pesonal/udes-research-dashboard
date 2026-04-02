@@ -887,9 +887,9 @@ async function toggleAccordion(instId, instName, count) {
     }
   });
 
-  // Donut chart - OA
-  const oaTrue = oaData.find(d => d.key === 'true')?.count || 0;
-  const oaFalse = oaData.find(d => d.key === 'false')?.count || 0;
+  // Donut chart - OA (API returns key "true"/"1" and key_display_name "true"/"false")
+  const oaTrue = oaData.find(d => d.key_display_name === 'true' || d.key === 'true' || d.key === '1')?.count || 0;
+  const oaFalse = oaData.find(d => d.key_display_name === 'false' || d.key === 'false' || d.key === '0')?.count || 0;
   destroyChart(`acc-donut-${instId}`);
   S.charts[`acc-donut-${instId}`] = new Chart(document.getElementById(`acc-donut-${instId}`), {
     type: 'doughnut',
@@ -1176,8 +1176,8 @@ function renderLanguages(data, filter) {
       plugins: { legend: { position: 'bottom', labels: { font: { size: 11 } } } },
       onClick: (e, el) => {
         if (el.length) {
-          const lang = top[el[0].index].key;
-          window.open(oaUrl(filter + `,language:${lang}`), '_blank');
+          const langCode = top[el[0].index].key.split('/').pop();
+          window.open(oaUrl(filter + `,language:${langCode}`), '_blank');
         }
       }
     }
